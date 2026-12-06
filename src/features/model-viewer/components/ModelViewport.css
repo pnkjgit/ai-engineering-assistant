@@ -45,6 +45,45 @@
   letter-spacing: 0.75px;
 }
 
+.model-viewport-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-viewport-actions button {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid #dfe6e7;
+  border-radius: 5px;
+  background: #fff;
+  color: #53636a;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.model-viewport-actions button:hover:not(:disabled) {
+  border-color: #9abbb5;
+  background: #f5faf9;
+}
+
+.model-viewport-actions button:disabled {
+  color: #a7b0b3;
+  cursor: not-allowed;
+}
+
+.model-viewport-actions .model-reset-button {
+  border-color: #ead9d4;
+  color: #9c584a;
+}
+
+.model-viewport-actions .model-reset-button:hover:not(:disabled) {
+  border-color: #d7a99d;
+  background: #fff8f6;
+}
+
 .viewer-status > span {
   width: 6px;
   height: 6px;
@@ -63,6 +102,10 @@
 
 .model-canvas-placement-ready canvas {
   cursor: crosshair;
+}
+
+.model-canvas-move-ready canvas {
+  cursor: move;
 }
 
 .model-canvas-drag-over {
@@ -135,8 +178,13 @@
 
 @media (max-width: 520px) {
   .model-viewport-header {
+    flex-wrap: wrap;
     min-height: 61px;
     padding: 10px 12px;
+  }
+
+  .model-viewport-actions {
+    gap: 5px;
   }
 
   .viewer-status {

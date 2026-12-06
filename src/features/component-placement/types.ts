@@ -27,15 +27,26 @@ export type PlacedComponent = {
   rotationY?: number
 }
 
-export type PlacementRequest = {
+type ModelPointRequest = {
   requestId: number
-  item: PaletteItem
   clientX: number
   clientY: number
 }
 
-export type PlacementResult = {
-  requestId: number
-  item: PaletteItem
-  position: PlacementPosition | null
-}
+export type PlacementRequest =
+  | (ModelPointRequest & { action: 'place'; item: PaletteItem })
+  | (ModelPointRequest & { action: 'move'; componentId: string })
+
+export type PlacementResult =
+  | {
+      action: 'place'
+      requestId: number
+      item: PaletteItem
+      position: PlacementPosition | null
+    }
+  | {
+      action: 'move'
+      requestId: number
+      componentId: string
+      position: PlacementPosition | null
+    }
