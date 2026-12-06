@@ -1,11 +1,82 @@
-import { Canvas } from '@react-three/fiber'
+import { useEffect } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
+import { Plane, Raycaster, Vector2, Vector3 } from 'three'
+import { FINISHES } from '../../component-placement/catalog'
+import type {
+  FinishId,
+  PlacementPosition,
+  PlacementRequest,
+  PlacementResult,
+  PlacedComponent,
+} from '../../component-placement/types'
 
-function BuildingModel() {
+const FLOOR_HEIGHT = 0.12
+const FLOOR_X_BOUNDS = 3.8
+const FLOOR_Z_BOUNDS = 2.8
+
+type BuildingSceneProps = {
+  dropRequest: PlacementRequest | null
+  finishId: FinishId
+  onPlacementResolved: (result: PlacementResult) => void
+  placedComponents: PlacedComponent[]
+}
+
+type PlacementResolverProps = Pick<
+  BuildingSceneProps,
+  'dropRequest' | 'onPlacementResolved'
+>
+
+function PlacementResolver({ dropRequest, onPlacementResolved }: PlacementResolverProps) {
+  const { camera, gl } = useThree()
+
+  useEffect(() => {
+    if (!dropRequest) {
+      return
+    }
+
+    const bounds = gl.domElement.getBoundingClientRect()
+    const pointer = new Vector2(
+      ((dropRequest.clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((dropRequest.clientY - bounds.top) / bounds.height) * 2 + 1,
+    )
+    const raycaster = new Raycaster()
+    raycaster.setFromCamera(pointer, camera)
+
+    const intersection = raycaster.ray.intersectPlane(
+      new Plane(new Vector3(0, 1, 0), -FLOOR_HEIGHT),
+      new Vector3(),
+    )
+
+    let position: PlacementPosition | null = null
+    if (
+      intersection &&
+      Math.abs(intersection.x) <= FLOOR_X_BOUNDS &&
+      Math.abs(intersection.z) <= FLOOR_Z_BOUNDS
+    ) {
+      position = [intersection.x, FLOOR_HEIGHT, intersection.z]
+    }
+
+    onPlacementResolved({
+      requestId: dropRequest.requestId,
+      item: dropRequest.item,
+      position,
+    })
+  }, [camera, dropRequest, gl, onPlacementResolved])
+
+  return null
+}
+
+function BuildingModel({
+  finishId,
+  placedComponents,
+}: Pick<BuildingSceneProps, 'finishId' | 'placedComponents'>) {
+  const finishColor = FINISHES.find((finish) => finish.id === finishId)?.color ?? '#e9e4d8'
+
   return (
     <>
-      <ambientLight intensity={2.3} />
-      <directionalLight position={[6, 10, 7]} intensity={2.1} castShadow />
+      <ambientLight intensity={1.4} />
+      <directionalLight position={[6, 10, 7]} intensity={1.6} castShadow />
       <directionalLight position={[-5, 6, -4]} intensity={0.65} color="#b4d7dd" />
 
       <group>
@@ -15,20 +86,19 @@ function BuildingModel() {
         </mesh>
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[8, 0.08, 6]} />
-          <meshStandardMaterial color="#f4f6f4" roughness={0.84} />
+          <meshStandardMaterial color={finishColor} roughness={0.84} />
         </mesh>
 
         {[-3.72, 3.72].map((x) =>
           [-2.72, 2.72].map((z) => (
-            <mesh key={`${x}-${z}`} position={[x, 1.53, z]} castShadow>
-              <boxGeometry args={[0.2, 2.8, 0.2]} />
+            <mesh key={`${x}-${z}`} position={[x, 1.66, z]} castShadow>
+              <boxGeometry args={[0.2, 3.08, 0.2]} />
               <meshStandardMaterial color="#9daeb2" metalness={0.3} roughness={0.48} />
             </mesh>
           )),
         )}
-
-        <mesh position={[-3.9, 1.42, 0]} castShadow>
-          <boxGeometry args={[0.16, 2.65, 5.55]} />
+        <mesh position={[-3.9, 1.66, 0]} castShadow>
+          <boxGeometry args={[0.16, 3.08, 5.55]} />
           <meshStandardMaterial color="#e3e9e7" roughness={0.88} />
         </mesh>
         <mesh position={[0, 0.68, -2.94]} castShadow>
@@ -55,18 +125,21 @@ function BuildingModel() {
         </mesh>
 
         {[-2.4, 0, 2.4].map((x) => (
-          <mesh key={x} position={[x, 3, 0]} castShadow>
+          <mesh key={x} position={[x, 3.3, 0]} castShadow>
             <boxGeometry args={[0.12, 0.16, 5.95]} />
             <meshStandardMaterial color="#78949a" metalness={0.55} roughness={0.4} />
           </mesh>
         ))}
         {[-2.7, -0.9, 0.9, 2.7].map((z) => (
-          <mesh key={z} position={[0, 3.08, z]} castShadow>
+          <mesh key={z} position={[0, 3.38, z]} castShadow>
             <boxGeometry args={[7.8, 0.12, 0.12]} />
             <meshStandardMaterial color="#78949a" metalness={0.55} roughness={0.4} />
           </mesh>
         ))}
 
+        {placedComponents.map((component) => (
+          <PlacedModelComponent component={component} key={component.id} />
+        ))}
       </group>
 
       <Grid
@@ -93,7 +166,118 @@ function BuildingModel() {
   )
 }
 
-export default function BuildingScene() {
+function PlacedModelComponent({ component }: { component: PlacedComponent }) {
+  const [x, , z] = component.position
+
+  switch (component.kind) {
+    case 'ceiling-light':
+      return (
+        <group position={[x, 2.68, z]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.76, 0.1, 0.42]} />
+            <meshStandardMaterial color="#fff1b7" emissive="#ffd86e" emissiveIntensity={0.85} />
+          </mesh>
+        </group>
+      )
+    case 'ventilation-fan':
+      return (
+        <group position={[x, 2.66, z]}>
+          <mesh>
+            <cylinderGeometry args={[0.16, 0.16, 0.11, 16]} />
+            <meshStandardMaterial
+              color="#15535b"
+              emissive="#0b3439"
+              emissiveIntensity={0.2}
+              metalness={0.2}
+              roughness={0.42}
+            />
+          </mesh>
+          {[0, 1, 2, 3].map((blade) => (
+            <mesh key={blade} rotation={[0, (blade * Math.PI) / 2, 0]} position={[0, 0.04, 0]}>
+              <boxGeometry args={[0.2, 0.055, 0.82]} />
+              <meshStandardMaterial
+                color="#3b929a"
+                emissive="#1a5559"
+                emissiveIntensity={0.22}
+                metalness={0.1}
+                roughness={0.45}
+              />
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'window':
+      return (
+        <group position={[x, 1.45, z]} rotation={[0, component.rotationY ?? 0, 0]}>
+          <mesh>
+            <boxGeometry args={[1.18, 1.05, 0.11]} />
+            <meshStandardMaterial color="#82999d" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0, 0.065]}>
+            <boxGeometry args={[1.02, 0.88, 0.025]} />
+            <meshStandardMaterial
+              color="#a8d1d6"
+              transparent
+              opacity={0.72}
+              roughness={0.2}
+            />
+          </mesh>
+        </group>
+      )
+    case 'curtain':
+      return (
+        <group position={[x, 1.43, z]} rotation={[0, component.rotationY ?? 0, 0]}>
+          {[-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36].map((fold) => (
+            <mesh key={fold} position={[fold, 0, 0]}>
+              <boxGeometry args={[0.1, 1.18, 0.05]} />
+              <meshStandardMaterial color="#9bb6aa" roughness={0.8} />
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'air-supply':
+    case 'air-return':
+      return (
+        <group position={[x, 2.66, z]}>
+          <mesh>
+            <boxGeometry args={[0.56, 0.07, 0.56]} />
+            <meshStandardMaterial
+              color={component.kind === 'air-supply' ? '#4b9a91' : '#4b6c7d'}
+              emissive={component.kind === 'air-supply' ? '#235d56' : '#243e4b'}
+              emissiveIntensity={0.2}
+              roughness={0.5}
+            />
+          </mesh>
+          {[-0.16, -0.05, 0.06, 0.17].map((line) => (
+            <mesh key={line} position={[0, 0.045, line]}>
+              <boxGeometry args={[0.42, 0.025, 0.035]} />
+              <meshStandardMaterial color="#eff8f5" roughness={0.4} />
+            </mesh>
+          ))}
+        </group>
+      )
+    case 'smoke-detector':
+      return (
+        <group position={[x, 2.67, z]}>
+          <mesh>
+            <cylinderGeometry args={[0.16, 0.16, 0.07, 20]} />
+            <meshStandardMaterial color="#fffdf5" roughness={0.62} />
+          </mesh>
+          <mesh position={[0, 0.04, 0]}>
+            <sphereGeometry args={[0.025, 10, 8]} />
+            <meshStandardMaterial color="#d27563" />
+          </mesh>
+        </group>
+      )
+  }
+}
+
+export default function BuildingScene({
+  dropRequest,
+  finishId,
+  onPlacementResolved,
+  placedComponents,
+}: BuildingSceneProps) {
   return (
     <Canvas
       shadows
@@ -102,7 +286,11 @@ export default function BuildingScene() {
       gl={{ antialias: true, alpha: true }}
     >
       <color attach="background" args={['#edf2f1']} />
-      <BuildingModel />
+      <BuildingModel finishId={finishId} placedComponents={placedComponents} />
+      <PlacementResolver
+        dropRequest={dropRequest}
+        onPlacementResolved={onPlacementResolved}
+      />
     </Canvas>
   )
 }
