@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
+import type { ThreeEvent } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
 import { Plane, Raycaster, Vector2, Vector3 } from 'three'
 import { FINISHES } from '../../component-placement/catalog'
@@ -19,6 +20,9 @@ type BuildingSceneProps = {
   dropRequest: PlacementRequest | null
   finishId: FinishId
   onPlacementResolved: (result: PlacementResult) => void
+  selectedComponentId: string | null
+  onComponentSelect: (componentId: string) => void
+  onModelPointClick: (clientX: number, clientY: number) => void
   placedComponents: PlacedComponent[]
 }
 
@@ -57,11 +61,21 @@ function PlacementResolver({ dropRequest, onPlacementResolved }: PlacementResolv
       position = [intersection.x, FLOOR_HEIGHT, intersection.z]
     }
 
-    onPlacementResolved({
-      requestId: dropRequest.requestId,
-      item: dropRequest.item,
-      position,
-    })
+    if (dropRequest.action === 'place') {
+      onPlacementResolved({
+        action: 'place',
+        requestId: dropRequest.requestId,
+        item: dropRequest.item,
+        position,
+      })
+    } else {
+      onPlacementResolved({
+        action: 'move',
+        requestId: dropRequest.requestId,
+        componentId: dropRequest.componentId,
+        position,
+      })
+    }
   }, [camera, dropRequest, gl, onPlacementResolved])
 
   return null
@@ -70,7 +84,17 @@ function PlacementResolver({ dropRequest, onPlacementResolved }: PlacementResolv
 function BuildingModel({
   finishId,
   placedComponents,
-}: Pick<BuildingSceneProps, 'finishId' | 'placedComponents'>) {
+  selectedComponentId,
+  onComponentSelect,
+  onModelPointClick,
+}: Pick<
+  BuildingSceneProps,
+  | 'finishId'
+  | 'placedComponents'
+  | 'selectedComponentId'
+  | 'onComponentSelect'
+  | 'onModelPointClick'
+>) {
   const finishColor = FINISHES.find((finish) => finish.id === finishId)?.color ?? '#e9e4d8'
 
   return (
@@ -84,7 +108,14 @@ function BuildingModel({
           <boxGeometry args={[8.4, 0.18, 6.4]} />
           <meshStandardMaterial color="#cbd4d7" roughness={0.82} />
         </mesh>
-        <mesh position={[0, 0.08, 0]} receiveShadow>
+        <mesh
+          position={[0, 0.08, 0]}
+          receiveShadow
+          onClick={(event) => {
+            event.stopPropagation()
+            onModelPointClick(event.nativeEvent.clientX, event.nativeEvent.clientY)
+          }}
+        >
           <boxGeometry args={[8, 0.08, 6]} />
           <meshStandardMaterial color={finishColor} roughness={0.84} />
         </mesh>
@@ -138,7 +169,12 @@ function BuildingModel({
         ))}
 
         {placedComponents.map((component) => (
-          <PlacedModelComponent component={component} key={component.id} />
+          <PlacedModelComponent
+            component={component}
+            isSelected={component.id === selectedComponentId}
+            key={component.id}
+            onSelect={onComponentSelect}
+          />
         ))}
       </group>
 
@@ -166,7 +202,60 @@ function BuildingModel({
   )
 }
 
-function PlacedModelComponent({ component }: { component: PlacedComponent }) {
+function PlacedModelComponent({
+  component,
+  isSelected,
+  onSelect,
+}: {
+  component: PlacedComponent
+  isSelected: boolean
+  onSelect: (componentId: string) => void
+}) {
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation()
+    onSelect(component.id)
+  }
+
+  const [x, , z] = component.position
+  const isWallMounted = component.kind === 'window' || component.kind === 'curtain'
+  const selectionBounds: [number, number, number] = isWallMounted
+    ? [1.35, 1.25, 0.18]
+    : component.kind === 'ceiling-light'
+      ? [0.92, 0.24, 0.58]
+      : component.kind === 'ventilation-fan'
+        ? [1.12, 0.2, 1.12]
+        : component.kind === 'smoke-detector'
+          ? [0.48, 0.18, 0.48]
+          : [0.76, 0.2, 0.76]
+  const selectionHeight = isWallMounted
+    ? 1.44
+    : component.kind === 'ceiling-light' || component.kind === 'smoke-detector'
+      ? 2.68
+      : 2.66
+
+  return (
+    <group onClick={handleClick}>
+      <PlacedComponentGeometry component={component} />
+      {isSelected && (
+        <mesh
+          position={[x, selectionHeight, z]}
+          rotation={[0, component.rotationY ?? 0, 0]}
+        >
+          <boxGeometry args={selectionBounds} />
+          <meshBasicMaterial
+            color="#f0a52f"
+            depthTest={false}
+            transparent
+            opacity={0.9}
+            wireframe
+          />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+function PlacedComponentGeometry({ component }: { component: PlacedComponent }) {
   const [x, , z] = component.position
 
   switch (component.kind) {
@@ -275,6 +364,9 @@ function PlacedModelComponent({ component }: { component: PlacedComponent }) {
 export default function BuildingScene({
   dropRequest,
   finishId,
+  selectedComponentId,
+  onComponentSelect,
+  onModelPointClick,
   onPlacementResolved,
   placedComponents,
 }: BuildingSceneProps) {
@@ -286,7 +378,13 @@ export default function BuildingScene({
       gl={{ antialias: true, alpha: true }}
     >
       <color attach="background" args={['#edf2f1']} />
-      <BuildingModel finishId={finishId} placedComponents={placedComponents} />
+      <BuildingModel
+        finishId={finishId}
+        onComponentSelect={onComponentSelect}
+        onModelPointClick={onModelPointClick}
+        placedComponents={placedComponents}
+        selectedComponentId={selectedComponentId}
+      />
       <PlacementResolver
         dropRequest={dropRequest}
         onPlacementResolved={onPlacementResolved}

@@ -1,6 +1,6 @@
 # AI Engineering Assistant
 
-An early civil-engineering workspace prototype. The current scope includes an enterprise-style page shell, an orbitable sample model, and a component palette. Users can drag a component onto the model (or select it and click a placement point) and apply a finish color to the floor. Placements and finishes are held in browser memory only; saving, full model editing, project data, and document analysis are not implemented yet.
+An early civil-engineering workspace prototype. The current scope includes an enterprise-style page shell, an orbitable sample model, and a component palette. Users can place components, select a placed component and click a new floor point to move it, apply a finish color to the floor, and undo, redo, or reset workspace edits. Placements and finishes are held in browser memory only; saving, full model editing, project data, and document analysis are not implemented yet.
 
 ## Stack
 
