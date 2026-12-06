@@ -28,9 +28,11 @@
 }
 
 .model-viewport-header p {
+  max-width: 470px;
   margin: 5px 0 0;
   color: #869399;
   font-size: 10px;
+  line-height: 1.45;
 }
 
 .viewer-status {
@@ -43,8 +45,7 @@
   letter-spacing: 0.75px;
 }
 
-.viewer-status > span,
-.instruction-dot {
+.viewer-status > span {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -56,7 +57,16 @@
   height: clamp(390px, 62vh, 760px);
   min-height: 340px;
   overflow: hidden;
+  outline: 0;
   background: #edf2f1;
+}
+
+.model-canvas-placement-ready canvas {
+  cursor: crosshair;
+}
+
+.model-canvas-drag-over {
+  box-shadow: inset 0 0 0 3px #4ba99c;
 }
 
 .model-canvas canvas {
@@ -93,18 +103,23 @@
   pointer-events: none;
 }
 
-.instruction-dot {
-  width: 6px;
-  height: 6px;
-}
-
-.instruction-separator {
-  color: #b5c0c2;
+.drop-overlay {
+  position: absolute;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #4ba99c;
+  border-radius: 7px;
+  background: #eaf6f3a8;
+  color: #347e77;
+  font-size: 13px;
+  font-weight: 620;
+  pointer-events: none;
 }
 
 .model-viewport-footer {
   display: flex;
-  min-height: 37px;
+  min-height: 40px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -112,6 +127,10 @@
   border-top: 1px solid #e7ecec;
   color: #869399;
   font-size: 9px;
+}
+
+.model-viewport-footer span:last-child {
+  text-align: right;
 }
 
 @media (max-width: 520px) {
@@ -135,6 +154,10 @@
     justify-content: center;
     gap: 4px;
     padding: 8px 12px;
+  }
+
+  .model-viewport-footer span:last-child {
+    text-align: left;
   }
 
   .viewer-instructions {
