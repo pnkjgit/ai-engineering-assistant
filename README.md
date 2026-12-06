@@ -1,6 +1,6 @@
 # AI Engineering Assistant
 
-An early civil-engineering workspace prototype. The current scope is intentionally limited to an enterprise-style page shell and an orbitable 3D sample model. Editing, project data, and document analysis are not implemented yet; new capabilities will be introduced incrementally.
+An early civil-engineering workspace prototype. The current scope includes an enterprise-style page shell, an orbitable sample model, and a component palette. Users can drag a component onto the model (or select it and click a placement point) and apply a finish color to the floor. Placements and finishes are held in browser memory only; saving, full model editing, project data, and document analysis are not implemented yet.
 
 ## Stack
 
@@ -14,6 +14,7 @@ An early civil-engineering workspace prototype. The current scope is intentional
 src/
   app/                 Application entry and composition
   features/
+    component-placement/ Component catalog and placement palette
     model-viewer/      3D viewer feature
     workspace/         Shared workspace layout and project header
   pages/               Page-level composition
