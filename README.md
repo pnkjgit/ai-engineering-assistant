@@ -1,6 +1,12 @@
 # AI Engineering Assistant
 
-A web application for designing and analyzing civil engineering projects, including buildings, bridges, floors, roofs, and building components.
+A prototype workspace for civil engineering design and project intelligence. The current UI includes an interactive 3D building preview, model structure and component panels, and a clearly labeled assistant preview. Project data, document analysis, and model editing are not connected yet.
+
+## Stack
+
+- React and TypeScript
+- Three.js with React Three Fiber and Drei
+- Vite
 
 ## Development
 
