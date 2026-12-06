@@ -1,0 +1,8 @@
+.workspace-page {
+  display: flex;
+  width: 100%;
+  max-width: 1500px;
+  min-height: calc(100vh - 67px);
+  flex-direction: column;
+  margin: 0 auto;
+}
