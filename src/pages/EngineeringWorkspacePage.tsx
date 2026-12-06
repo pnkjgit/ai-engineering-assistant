@@ -5,6 +5,7 @@ import { COMPONENTS, DEFAULT_FINISH_ID, FINISHES, getPaletteItemLabel } from '..
 import type {
   FinishId,
   PaletteItem,
+  PlacementPosition,
   PlacementRequest,
   PlacementResult,
   PlacedComponent,
@@ -13,6 +14,62 @@ import ModelViewport from '../features/model-viewer/components/ModelViewport'
 import WorkspaceProjectHeader from '../features/workspace/components/WorkspaceProjectHeader'
 import WorkspaceShell from '../features/workspace/components/WorkspaceShell'
 import './EngineeringWorkspacePage.css'
+
+const COMPONENT_PLACEMENT_OFFSETS: readonly [number, number][] = [
+  [0, 0],
+  [0.72, 0],
+  [-0.72, 0],
+  [0, 0.72],
+  [0, -0.72],
+  [0.72, 0.72],
+  [-0.72, 0.72],
+  [0.72, -0.72],
+  [-0.72, -0.72],
+  [1.44, 0],
+  [-1.44, 0],
+  [0, 1.44],
+  [0, -1.44],
+]
+
+function findAvailablePosition(
+  position: PlacementPosition,
+  kind: PlacedComponent['kind'],
+  rotationY: number,
+  placedComponents: PlacedComponent[],
+): PlacementPosition {
+  const isWallMounted = kind === 'window' || kind === 'curtain'
+  const offsets = isWallMounted
+    ? [0, 1.15, -1.15, 2.3, -2.3].map((offset) =>
+        rotationY === 0 ? [offset, 0] as const : [0, offset] as const,
+      )
+    : COMPONENT_PLACEMENT_OFFSETS
+  const minimumSpacing = isWallMounted ? 1.05 : 0.58
+
+  for (const [offsetX, offsetZ] of offsets) {
+    const candidate: PlacementPosition = isWallMounted
+      ? rotationY === 0
+        ? [Math.max(-3, Math.min(3, position[0] + offsetX)), position[1], position[2]]
+        : [position[0], position[1], Math.max(-2.2, Math.min(2.2, position[2] + offsetZ))]
+      : [
+          Math.max(-3.4, Math.min(3.4, position[0] + offsetX)),
+          position[1],
+          Math.max(-2.4, Math.min(2.4, position[2] + offsetZ)),
+        ]
+    const overlaps = placedComponents.some(
+      (component) =>
+        Math.hypot(
+          component.position[0] - candidate[0],
+          component.position[2] - candidate[2],
+        ) < minimumSpacing,
+    )
+
+    if (!overlaps) {
+      return candidate
+    }
+  }
+
+  return position
+}
 
 export default function EngineeringWorkspacePage() {
   const [placedComponents, setPlacedComponents] = useState<PlacedComponent[]>([])
@@ -78,6 +135,8 @@ export default function EngineeringWorkspacePage() {
         position = [Math.max(-3.1, Math.min(3.1, x)), 1.45, -2.87]
       }
     }
+    const requestedPosition = position
+    position = findAvailablePosition(position, componentKind, rotationY, placedComponents)
 
     componentId.current += 1
     setPlacedComponents((current) => [
@@ -90,8 +149,17 @@ export default function EngineeringWorkspacePage() {
       },
     ])
     const component = COMPONENTS.find((entry) => entry.kind === componentKind)
-    setPlacementMessage(`${component?.label ?? 'Component'} added to the model.`)
-  }, [])
+    const wasMoved =
+      Math.hypot(
+        position[0] - requestedPosition[0],
+        position[2] - requestedPosition[2],
+      ) > 0.01
+    setPlacementMessage(
+      wasMoved
+        ? `${component?.label ?? 'Component'} placed nearby to avoid overlap.`
+        : `${component?.label ?? 'Component'} added to the model.`,
+    )
+  }, [placedComponents])
 
   const handlePaletteSelection = useCallback((item: PaletteItem) => {
     setSelectedItem(item)

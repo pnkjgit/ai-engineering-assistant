@@ -75,8 +75,8 @@ function BuildingModel({
 
   return (
     <>
-      <ambientLight intensity={2.3} />
-      <directionalLight position={[6, 10, 7]} intensity={2.1} castShadow />
+      <ambientLight intensity={1.4} />
+      <directionalLight position={[6, 10, 7]} intensity={1.6} castShadow />
       <directionalLight position={[-5, 6, -4]} intensity={0.65} color="#b4d7dd" />
 
       <group>
@@ -91,15 +91,14 @@ function BuildingModel({
 
         {[-3.72, 3.72].map((x) =>
           [-2.72, 2.72].map((z) => (
-            <mesh key={`${x}-${z}`} position={[x, 1.53, z]} castShadow>
-              <boxGeometry args={[0.2, 2.8, 0.2]} />
+            <mesh key={`${x}-${z}`} position={[x, 1.66, z]} castShadow>
+              <boxGeometry args={[0.2, 3.08, 0.2]} />
               <meshStandardMaterial color="#9daeb2" metalness={0.3} roughness={0.48} />
             </mesh>
           )),
         )}
-
-        <mesh position={[-3.9, 1.42, 0]} castShadow>
-          <boxGeometry args={[0.16, 2.65, 5.55]} />
+        <mesh position={[-3.9, 1.66, 0]} castShadow>
+          <boxGeometry args={[0.16, 3.08, 5.55]} />
           <meshStandardMaterial color="#e3e9e7" roughness={0.88} />
         </mesh>
         <mesh position={[0, 0.68, -2.94]} castShadow>
@@ -126,13 +125,13 @@ function BuildingModel({
         </mesh>
 
         {[-2.4, 0, 2.4].map((x) => (
-          <mesh key={x} position={[x, 3, 0]} castShadow>
+          <mesh key={x} position={[x, 3.3, 0]} castShadow>
             <boxGeometry args={[0.12, 0.16, 5.95]} />
             <meshStandardMaterial color="#78949a" metalness={0.55} roughness={0.4} />
           </mesh>
         ))}
         {[-2.7, -0.9, 0.9, 2.7].map((z) => (
-          <mesh key={z} position={[0, 3.08, z]} castShadow>
+          <mesh key={z} position={[0, 3.38, z]} castShadow>
             <boxGeometry args={[7.8, 0.12, 0.12]} />
             <meshStandardMaterial color="#78949a" metalness={0.55} roughness={0.4} />
           </mesh>
@@ -173,24 +172,36 @@ function PlacedModelComponent({ component }: { component: PlacedComponent }) {
   switch (component.kind) {
     case 'ceiling-light':
       return (
-        <group position={[x, 2.88, z]}>
+        <group position={[x, 2.68, z]}>
           <mesh castShadow>
-            <boxGeometry args={[0.76, 0.08, 0.42]} />
-            <meshStandardMaterial color="#fff4d5" emissive="#ffe9ad" emissiveIntensity={0.4} />
+            <boxGeometry args={[0.76, 0.1, 0.42]} />
+            <meshStandardMaterial color="#fff1b7" emissive="#ffd86e" emissiveIntensity={0.85} />
           </mesh>
         </group>
       )
     case 'ventilation-fan':
       return (
-        <group position={[x, 2.76, z]}>
+        <group position={[x, 2.66, z]}>
           <mesh>
-            <cylinderGeometry args={[0.12, 0.12, 0.09, 16]} />
-            <meshStandardMaterial color="#74868b" metalness={0.55} roughness={0.4} />
+            <cylinderGeometry args={[0.16, 0.16, 0.11, 16]} />
+            <meshStandardMaterial
+              color="#15535b"
+              emissive="#0b3439"
+              emissiveIntensity={0.2}
+              metalness={0.2}
+              roughness={0.42}
+            />
           </mesh>
           {[0, 1, 2, 3].map((blade) => (
             <mesh key={blade} rotation={[0, (blade * Math.PI) / 2, 0]} position={[0, 0.04, 0]}>
-              <boxGeometry args={[0.12, 0.035, 0.62]} />
-              <meshStandardMaterial color="#9ba9ac" metalness={0.35} roughness={0.48} />
+              <boxGeometry args={[0.2, 0.055, 0.82]} />
+              <meshStandardMaterial
+                color="#3b929a"
+                emissive="#1a5559"
+                emissiveIntensity={0.22}
+                metalness={0.1}
+                roughness={0.45}
+              />
             </mesh>
           ))}
         </group>
@@ -227,28 +238,30 @@ function PlacedModelComponent({ component }: { component: PlacedComponent }) {
     case 'air-supply':
     case 'air-return':
       return (
-        <group position={[x, 2.83, z]}>
+        <group position={[x, 2.66, z]}>
           <mesh>
             <boxGeometry args={[0.56, 0.07, 0.56]} />
             <meshStandardMaterial
-              color={component.kind === 'air-supply' ? '#b9c9c8' : '#87979a'}
+              color={component.kind === 'air-supply' ? '#4b9a91' : '#4b6c7d'}
+              emissive={component.kind === 'air-supply' ? '#235d56' : '#243e4b'}
+              emissiveIntensity={0.2}
               roughness={0.5}
             />
           </mesh>
           {[-0.16, -0.05, 0.06, 0.17].map((line) => (
             <mesh key={line} position={[0, 0.045, line]}>
-              <boxGeometry args={[0.42, 0.02, 0.025]} />
-              <meshStandardMaterial color="#6e8083" metalness={0.25} roughness={0.48} />
+              <boxGeometry args={[0.42, 0.025, 0.035]} />
+              <meshStandardMaterial color="#eff8f5" roughness={0.4} />
             </mesh>
           ))}
         </group>
       )
     case 'smoke-detector':
       return (
-        <group position={[x, 2.83, z]}>
+        <group position={[x, 2.67, z]}>
           <mesh>
             <cylinderGeometry args={[0.16, 0.16, 0.07, 20]} />
-            <meshStandardMaterial color="#f8f8f3" roughness={0.68} />
+            <meshStandardMaterial color="#fffdf5" roughness={0.62} />
           </mesh>
           <mesh position={[0, 0.04, 0]}>
             <sphereGeometry args={[0.025, 10, 8]} />
